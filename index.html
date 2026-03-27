@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>リスト(集荷先)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+    #splashScreen {
+        position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+        background-color: #1c1c1e; color: #fff; z-index: 9999;
+        display: flex; flex-direction: column; justify-content: center; align-items: center;
+        transition: opacity 0.8s ease;
+    }
+    .splash-title { font-size: 30px; font-weight: bold; letter-spacing: 2px; margin-bottom: 20px; text-shadow: 2px 2px 0px #666; }
+    .splash-tap { font-size: 14px; color: #ffd60a; animation: blink 1.5s infinite; }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+    body { 
+        font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; 
+        padding: 6px; margin: 0; background-color: #f2f2f7; color: #333; padding-bottom: 40px;
+    }
+    h2 { font-size: 15px; margin-bottom: 6px; margin-top: 10px; color: #1c1c1e; display: flex; justify-content: space-between; align-items: center; }
+    
+    .form-group { margin-bottom: 6px; } 
+    .form-row { display: flex; gap: 6px; margin-bottom: 6px; } 
+    
+    label { display: block; margin-bottom: 2px; font-weight: bold; font-size: 11px; color: #666; }
+    
+    input[type="text"], input[type="date"], select { 
+        width: 100%; padding: 6px; border: 1px solid #d1d1d6; border-radius: 4px; box-sizing: border-box; 
+        font-size: 14px; background-color: #fff; appearance: auto; font-family: inherit;
+    }
+
+    #pickupDate { max-width: 140px; }
+
+    .submit-btn { width: 100%; padding: 8px; background-color: #007aff; color: white; border: none; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; margin-bottom: 6px; }
+    .submit-btn.edit-mode { background-color: #ff9500; }
+    
+    .top-menu { display: flex; gap: 4px; margin-bottom: 10px; flex-wrap: wrap;}
+    .menu-btn { flex: 1; padding: 6px; border-radius: 4px; border: none; font-size: 11px; font-weight: bold; cursor: pointer; color: white; text-align: center;}
+    
+    .btn-table { background-color: #5856d6; }
+    .btn-backup { background-color: #34c759; } 
+    .btn-restore { background-color: #ff9500; } 
+
+    .search-section { background: #e5e5ea; padding: 8px; border-radius: 6px; margin-top: 10px; margin-bottom: 10px; }
+    .search-section h3 { margin: 0 0 6px 0; font-size: 13px; color: #333; }
+
+    .multi-map-container { display: none; gap: 6px; margin-bottom: 8px; }
+    .multi-map-btn { flex: 1; padding: 6px; color: white; border: none; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer;}
+    .bg-apple { background-color: #000; }
+    .bg-google { background-color: #4285F4; }
+
+    .record-card { background: white; padding: 8px; border-radius: 6px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); margin-bottom: 6px; position: relative; }
+    .card-header { display: flex; align-items: flex-start; margin-bottom: 2px; }
+    .checkbox-custom { width: 16px; height: 16px; margin-right: 6px; transform: scale(1.1); margin-top: 2px;}
+    .record-card h3 { margin: 0; font-size: 15px; color: #000; flex-grow: 1; line-height: 1.2;}
+    
+    .course-badge { background-color: #e5e5ea; color: #333; padding: 2px 4px; border-radius: 4px; font-size: 10px; font-weight: bold; white-space: nowrap; }
+    .btn-delete-small { background-color: #ff3b30; color: white; border: none; border-radius: 4px; padding: 2px 4px; font-size: 10px; font-weight: bold; cursor: pointer; margin-top: 4px; width: 100%;}
+    
+    .record-card p { margin: 2px 0; font-size: 12px; color: #3a3a3c; line-height: 1.3;} 
+    .date-text { color: #007aff; font-weight: bold; font-size: 11px; margin-bottom: 2px; display: block; }
+
+    .action-buttons { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap;}
+    .action-btn { flex: 1; padding: 4px 2px; border-radius: 4px; border: none; font-size: 11px; font-weight: bold; cursor: pointer; min-width: 50px; text-decoration: none; text-align: center; line-height: 1.2; display: flex; flex-direction: column; justify-content: center; align-items: center;}
+    
+    .btn-map-apple { background-color: #000; color: white; }
+    .btn-map-google { background-color: #4285F4; color: white; }
+    .btn-map-yahoo { background-color: #ff0033; color: white; }
+    .btn-edit { background-color: #e5e5ea; color: #333; }
+    
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+    .modal-content { background: white; padding: 12px; border-radius: 8px; width: 95%; max-width: 400px; max-height: 90vh; overflow-y: auto;}
+    .modal-btn-group { display: flex; gap: 6px; margin-top: 10px; }
+    
+    .record-table { width: 100%; border-collapse: collapse; font-size: 10px; margin-top: 6px; }
+    .record-table th, .record-table td { border: 1px solid #d1d1d6; padding: 4px; text-align: left; vertical-align: middle; }
+    .record-table th { background-color: #f2f2f7; white-space: nowrap; font-size: 10px;}
+</style>
+</head>
+<body>
+
+    <div id="splashScreen" onclick="startApp()">
+        <h1 class="splash-title">リスト(集荷先)</h1>
+        <p class="splash-tap">▶ 画面をタップしてスタート</p>
+    </div>
+
+    <div class="top-menu">
+        <button class="menu-btn btn-table" onclick="openTableModal()">📋 一覧表・画像化</button>
+        <button class="menu-btn btn-backup" onclick="exportData()">💾 バックアップ</button>
+        <button class="menu-btn btn-restore" onclick="document.getElementById('importFile').click()">📂 復元</button>
+        <input type="file" id="importFile" style="display:none" accept=".json" onchange="importData(event)">
+    </div>
+
+    <h2 id="formTitle">新しい集荷先を登録</h2>
+    <input type="hidden" id="editId">
+    
+    <div class="form-group">
+        <label for="pickupDate">集荷日</label>
+        <input type="date" id="pickupDate">
+    </div>
+
+    <div class="form-row">
+        <div class="form-group" style="flex: 2;">
+            <label for="name">集荷先の名前</label>
+            <input type="text" id="name" placeholder="例: 山田製作所">
+        </div>
+        <div class="form-group" style="flex: 1;">
+            <label for="course">コース</label>
+            <select id="course">
+                <option value="1">コース1</option>
+                <option value="2">コース2</option>
+                <option value="3">コース3</option>
+                <option value="4">コース4</option>
+                <option value="5">コース5</option>
+                <option value="6">コース6</option>
+                <option value="7">コース7</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label for="address">住所</label>
+        <input type="text" id="address" placeholder="例: 京都市伏見区...">
+    </div>
+    
+    <button class="submit-btn" id="submitBtn" onclick="saveRecord()">登録する</button>
+
+    <div class="search-section">
+        <h3>🔍 検索・呼び出し</h3>
+        <div style="display: flex; gap: 4px; margin-bottom: 6px;">
+            <input type="date" id="searchDate" style="flex: 2; margin: 0; padding: 6px;">
+            <select id="searchCourse" style="flex: 1; margin: 0; padding: 6px;">
+                <option value="">全コース</option>
+                <option value="1">コース1</option>
+                <option value="2">コース2</option>
+                <option value="3">コース3</option>
+                <option value="4">コース4</option>
+                <option value="5">コース5</option>
+                <option value="6">コース6</option>
+                <option value="7">コース7</option>
+            </select>
+        </div>
+        <div style="display: flex; gap: 4px; margin-bottom: 6px;">
+            <input type="text" id="searchName" style="flex: 1; margin: 0; padding: 6px;" placeholder="名前で検索（空白でも可）">
+        </div>
+        <div style="display: flex; gap: 4px;">
+            <button class="submit-btn" style="flex: 1; margin: 0; padding: 6px; background-color: #34c759;" onclick="filterRecords()">検索</button>
+            <button class="submit-btn" style="flex: 1; margin: 0; padding: 6px; background-color: #8e8e93;" onclick="clearFilter()">全件表示</button>
+        </div>
+    </div>
+
+    <h2>集荷先一覧 <span id="listCount" style="font-size: 11px; color: #666; font-weight: normal;"></span></h2>
+    
+    <div class="multi-map-container" id="multiMapContainer">
+        <button class="multi-map-btn bg-apple" id="multiMapAppleBtn" onclick="openMultipleOnMap('apple')">🍎 純正マップ経路</button>
+        <button class="multi-map-btn bg-google" id="multiMapGoogleBtn" onclick="openMultipleOnMap('google')">🗺 Google経路</button>
+    </div>
+    
+    <div id="recordsList"></div>
+
+    <div id="tableModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 style="margin-top:0; font-size:14px;">集荷先一覧表</h3>
+            <p id="tableDateLabel" style="font-size: 10px; color: #666; margin-top: -6px; margin-bottom: 6px;"></p>
+            
+            <div id="captureArea" style="background:white; padding:4px;">
+                <table class="record-table" id="recordTableDisplay">
+                </table>
+            </div>
+            
+            <div class="modal-btn-group" style="flex-direction: column;">
+                <button class="submit-btn" id="saveImgBtn" style="margin:0; background-color:#ff9500;" onclick="saveAsImage()">📸 画像に変換して保存</button>
+                <button class="submit-btn" style="margin:0; background-color:#8e8e93;" onclick="closeTableModal()">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+        
+        // 検索用の変数
+        let currentFilterDate = null; 
+        let currentFilterName = "";
+        let currentFilterCourse = "";
+
+        function setToday() {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            const todayStr = `${yyyy}-${mm}-${dd}`;
+            
+            document.getElementById('pickupDate').value = todayStr;
+            document.getElementById('searchDate').value = todayStr;
+            currentFilterDate = todayStr;
+            currentFilterName = "";
+            currentFilterCourse = "";
+        }
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new AudioContext();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playTone(freq, type, duration, startTimeOffset = 0) {
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type; 
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + startTimeOffset);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start(audioCtx.currentTime + startTimeOffset);
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime + startTimeOffset); 
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + startTimeOffset + duration);
+                osc.stop(audioCtx.currentTime + startTimeOffset + duration);
+            } catch (e) {
+                console.log("Audio not supported or restricted", e);
+            }
+        }
+
+        function playSoundClick() { playTone(880, 'square', 0.1); }
+        function playSoundLevelUp() { playTone(523.25, 'square', 0.1, 0); playTone(523.25, 'square', 0.1, 0.15); playTone(523.25, 'square', 0.1, 0.3); playTone(659.25, 'square', 0.4, 0.45); }
+        function playSoundSave() { playTone(440, 'square', 0.1, 0); playTone(554, 'square', 0.1, 0.1); playTone(659, 'square', 0.1, 0.2); playTone(880, 'square', 0.3, 0.3); }
+        function playSoundDamage() { playTone(150, 'sawtooth', 0.2, 0); playTone(130, 'sawtooth', 0.2, 0.1); playTone(110, 'sawtooth', 0.4, 0.2); }
+
+        function startApp() {
+            initAudio();
+            playTone(440, 'square', 0.1, 0); playTone(554, 'square', 0.1, 0.1); playTone(659, 'square', 0.2, 0.2); playTone(880, 'square', 0.4, 0.4);
+            const splash = document.getElementById('splashScreen');
+            splash.style.opacity = '0';
+            setTimeout(() => { splash.style.display = 'none'; }, 800);
+        }
+
+        function getRecords() {
+            let records = JSON.parse(localStorage.getItem('pickupRecords')) || [];
+            return records.map(r => {
+                if (!r.id) r.id = Date.now() + Math.random().toString(36).substr(2, 9);
+                return r;
+            });
+        }
+
+        // 絞り込み処理をまとめた関数
+        function getFilteredRecords() {
+            let displayRecords = getRecords();
+            if (currentFilterDate) {
+                displayRecords = displayRecords.filter(r => r.pickupDate === currentFilterDate);
+            }
+            if (currentFilterName) {
+                displayRecords = displayRecords.filter(r => r.name.includes(currentFilterName));
+            }
+            if (currentFilterCourse) {
+                displayRecords = displayRecords.filter(r => r.course === currentFilterCourse);
+            }
+            return displayRecords;
+        }
+
+        function loadRecords() {
+            const displayRecords = getFilteredRecords();
+            const listElement = document.getElementById('recordsList');
+            listElement.innerHTML = '';
+
+            // 件数と絞り込み条件の表示テキストを作成
+            let filterText = [];
+            if (currentFilterDate) filterText.push(currentFilterDate);
+            if (currentFilterCourse) filterText.push(`コース${currentFilterCourse}`);
+            if (currentFilterName) filterText.push(`「${currentFilterName}」`);
+
+            if (filterText.length > 0) {
+                document.getElementById('listCount').innerText = `(${filterText.join(' / ')}: ${displayRecords.length}件)`;
+            } else {
+                document.getElementById('listCount').innerText = `(全 ${displayRecords.length}件)`;
+            }
+
+            displayRecords.slice().reverse().forEach((record) => {
+                const encodedAddr = encodeURIComponent(record.address);
+                const appleUrl = `http://maps.apple.com/?q=${encodedAddr}`;
+                const googleUrl = `https://www.google.com/maps/search/?api=1&query=${encodedAddr}`;
+                const yahooUrl = `yjmap://search?query=${encodedAddr}&q=${encodedAddr}`;
+                
+                const card = document.createElement('div');
+                card.className = 'record-card';
+                card.innerHTML = `
+                    <div class="card-header">
+                        <input type="checkbox" class="checkbox-custom select-record" value="${record.id}" onchange="toggleMultiMapBtn(); playSoundClick();">
+                        <h3>${record.name}</h3>
+                        <div style="display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-start; margin-left: auto;">
+                            <span class="course-badge">コース${record.course}</span>
+                            <button class="btn-delete-small" onclick="deleteRecord('${record.id}')">削除</button>
+                        </div>
+                    </div>
+                    <span class="date-text">📅 集荷日: ${record.pickupDate || '未設定'}</span>
+                    <p><strong>住所:</strong> ${record.address}</p>
+                    
+                    <div class="action-buttons">
+                        <a href="${appleUrl}" class="action-btn btn-map-apple" target="_blank" onclick="playSoundClick()"><span>🍎 純正</span><span>マップ</span></a>
+                        <a href="${googleUrl}" class="action-btn btn-map-google" target="_blank" onclick="playSoundClick()"><span>🗺 Google</span><span>マップ</span></a>
+                        <a href="${yahooUrl}" class="action-btn btn-map-yahoo" onclick="playSoundClick()"><span>Y!</span><span>マップ</span></a>
+                        <button class="action-btn btn-edit" onclick="editRecord('${record.id}')">編集</button>
+                    </div>
+                `;
+                listElement.appendChild(card);
+            });
+            toggleMultiMapBtn();
+        }
+
+        function saveRecord() {
+            const editId = document.getElementById('editId').value;
+            const pickupDate = document.getElementById('pickupDate').value;
+            const name = document.getElementById('name').value;
+            const course = document.getElementById('course').value;
+            const address = document.getElementById('address').value;
+
+            if (!name || !address || !pickupDate) { alert('集荷日、名前、住所は必須項目です。'); return; }
+
+            let records = getRecords();
+
+            if (editId) {
+                const index = records.findIndex(r => r.id === editId);
+                if (index !== -1) {
+                    records[index].pickupDate = pickupDate;
+                    records[index].name = name; 
+                    records[index].course = course;
+                    records[index].address = address; 
+                }
+            } else {
+                records.push({ id: Date.now().toString(), pickupDate, name, course, address });
+            }
+
+            localStorage.setItem('pickupRecords', JSON.stringify(records));
+            
+            // 登録した日付で自動的に絞り込み表示する
+            document.getElementById('searchDate').value = pickupDate;
+            currentFilterDate = pickupDate;
+            
+            resetForm(); 
+            loadRecords(); 
+            playSoundLevelUp(); 
+        }
+
+        function filterRecords() {
+            playSoundClick();
+            currentFilterDate = document.getElementById('searchDate').value;
+            currentFilterName = document.getElementById('searchName').value.trim();
+            currentFilterCourse = document.getElementById('searchCourse').value;
+            loadRecords();
+        }
+
+        function clearFilter() {
+            playSoundClick();
+            document.getElementById('searchDate').value = '';
+            document.getElementById('searchName').value = '';
+            document.getElementById('searchCourse').value = '';
+            currentFilterDate = null;
+            currentFilterName = "";
+            currentFilterCourse = "";
+            loadRecords();
+        }
+
+        function editRecord(id) {
+            playSoundClick(); 
+            const records = getRecords(); 
+            const record = records.find(r => r.id === id);
+            
+            if (record) {
+                document.getElementById('editId').value = record.id; 
+                if(record.pickupDate) document.getElementById('pickupDate').value = record.pickupDate;
+                document.getElementById('name').value = record.name;
+                document.getElementById('course').value = record.course || '1';
+                document.getElementById('address').value = record.address;
+                
+                document.getElementById('formTitle').innerText = "集荷先を編集中..."; 
+                document.getElementById('submitBtn').innerText = "更新する";
+                document.getElementById('submitBtn').classList.add('edit-mode'); 
+                
+                window.scrollTo(0, 0);
+                document.body.scrollTop = 0; 
+                document.documentElement.scrollTop = 0; 
+                
+                setTimeout(() => {
+                    document.getElementById('name').focus();
+                }, 100);
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('editId').value = ''; 
+            document.getElementById('formTitle').innerText = "新しい集荷先を登録";
+            document.getElementById('submitBtn').innerText = "登録する"; 
+            document.getElementById('submitBtn').classList.remove('edit-mode');
+            
+            document.getElementById('name').value = ''; 
+            document.getElementById('course').value = '1'; 
+            document.getElementById('address').value = ''; 
+        }
+
+        function deleteRecord(id) {
+            if(confirm("この集荷先を完全に削除してもよろしいですか？")) {
+                let records = getRecords(); records = records.filter(r => r.id !== id);
+                localStorage.setItem('pickupRecords', JSON.stringify(records)); loadRecords(); playSoundDamage(); 
+            }
+        }
+
+        function toggleMultiMapBtn() {
+            const checkboxes = document.querySelectorAll('.select-record:checked');
+            const container = document.getElementById('multiMapContainer');
+            if (checkboxes.length > 0) {
+                container.style.display = 'flex';
+                document.getElementById('multiMapAppleBtn').innerText = `🍎 純正 (${checkboxes.length}件)`;
+                document.getElementById('multiMapGoogleBtn').innerText = `🗺 Google (${checkboxes.length}件)`;
+            } else { container.style.display = 'none'; }
+        }
+
+        function openMultipleOnMap(mapType) {
+            playSoundClick();
+            const checkboxes = document.querySelectorAll('.select-record:checked');
+            const records = getRecords(); const selectedAddresses = [];
+            checkboxes.forEach(cb => { const record = records.find(r => r.id === cb.value); if (record) selectedAddresses.push(record.address); });
+
+            if (selectedAddresses.length === 1) {
+                const addr = encodeURIComponent(selectedAddresses[0]);
+                window.open(mapType === 'apple' ? `http://maps.apple.com/?q=${addr}` : `https://www.google.com/maps/search/?api=1&query=${addr}`);
+            } else if (selectedAddresses.length === 2) {
+                const saddr = encodeURIComponent(selectedAddresses[0]); const daddr = encodeURIComponent(selectedAddresses[1]);
+                window.open(mapType === 'apple' ? `http://maps.apple.com/?saddr=${saddr}&daddr=${daddr}` : `https://www.google.com/maps/dir/?api=1&origin=${saddr}&destination=${daddr}`);
+            } else {
+                const origin = encodeURIComponent(selectedAddresses[0]);
+                const destination = encodeURIComponent(selectedAddresses[selectedAddresses.length - 1]);
+                const waypoints = selectedAddresses.slice(1, -1).map(addr => encodeURIComponent(addr)).join('|');
+                
+                if (mapType === 'apple') { 
+                    alert("純正マップは3件以上に非対応なため、Googleマップで開きます。"); 
+                }
+                
+                let googleMultiUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}`;
+                if (waypoints) {
+                    googleMultiUrl += `&waypoints=${waypoints}`;
+                }
+                window.open(googleMultiUrl);
+            }
+            checkboxes.forEach(cb => cb.checked = false); toggleMultiMapBtn();
+        }
+
+        function exportData() {
+            playSoundSave(); const records = localStorage.getItem('pickupRecords');
+            if(!records || records === "[]") { alert("保存するデータがありません。"); return; }
+            const blob = new Blob([records], { type: 'application/json' }); const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = `pickup_records_${new Date().toISOString().split('T')[0]}.json`;
+            a.click(); URL.revokeObjectURL(url);
+        }
+
+        function importData(event) {
+            const file = event.target.files[0]; if (!file) return; const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if(Array.isArray(data)) { localStorage.setItem('pickupRecords', JSON.stringify(data)); clearFilter(); playSoundLevelUp(); alert("復元完了！"); } 
+                    else { alert("正しいデータファイルではありません。"); }
+                } catch (err) { alert("読み込みに失敗しました。"); }
+            }; reader.readAsText(file);
+        }
+
+        function openTableModal() {
+            playSoundClick();
+            
+            document.getElementById('saveImgBtn').style.display = 'block';
+            const captureArea = document.getElementById('captureArea');
+            
+            const displayRecords = getFilteredRecords();
+            
+            let filterText = [];
+            if (currentFilterDate) filterText.push(currentFilterDate);
+            if (currentFilterCourse) filterText.push(`コース${currentFilterCourse}`);
+            if (currentFilterName) filterText.push(`「${currentFilterName}」`);
+
+            if (filterText.length > 0) {
+                document.getElementById('tableDateLabel').innerText = `表示中: ${filterText.join(' / ')}`;
+            } else {
+                document.getElementById('tableDateLabel').innerText = `表示中: すべての集荷先`;
+            }
+
+            displayRecords.sort((a, b) => parseInt(a.course) - parseInt(b.course));
+
+            let html = `
+                <table class="record-table" id="recordTableDisplay">
+                    <tr>
+                        <th style="width:15%;">コース</th>
+                        <th style="width:35%;">名前</th>
+                        <th style="width:50%;">住所</th>
+                    </tr>
+            `;
+
+            displayRecords.forEach(r => {
+                html += `<tr>
+                    <td style="text-align:center;"><strong>${r.course}</strong></td>
+                    <td><strong>${r.name}</strong></td>
+                    <td style="word-break: break-all;">${r.address}</td>
+                </tr>`;
+            });
+            html += `</table>`;
+            
+            captureArea.innerHTML = html;
+            document.getElementById('tableModal').style.display = 'flex';
+        }
+
+        function closeTableModal() {
+            playSoundClick();
+            document.getElementById('tableModal').style.display = 'none';
+        }
+
+        function saveAsImage() {
+            playSoundSave();
+            const captureArea = document.getElementById('captureArea');
+            
+            html2canvas(captureArea).then(canvas => {
+                const imgDataUrl = canvas.toDataURL('image/jpeg', 1.0);
+                
+                captureArea.innerHTML = `
+                    <div style="text-align: center; margin-bottom: 10px;">
+                        <p style="color: #ff3b30; font-weight: bold; font-size: 14px; margin: 0;">👇 下の画像を長押しして</p>
+                        <p style="color: #ff3b30; font-weight: bold; font-size: 14px; margin: 0;">「写真に保存」を選んでください</p>
+                    </div>
+                    <img src="${imgDataUrl}" style="width: 100%; border: 1px solid #ccc; border-radius: 4px;">
+                `;
+                
+                document.getElementById('saveImgBtn').style.display = 'none';
+            });
+        }
+
+        // 初期化処理を実行
+        setToday();
+        loadRecords();
+    </script>
+
+</body>
+</html>
